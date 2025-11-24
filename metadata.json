@@ -1,0 +1,5 @@
+{
+  "name": "RetainAI Video Editor",
+  "description": "An AI-powered video editing pipeline dashboard that automates structural editing for high-retention YouTube content, featuring XML timeline export and smart content analysis.",
+  "requestFramePermissions": []
+}
