@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Sliders, Play, FileCode, CheckCircle, Video, FileAudio, Scissors } from 'lucide-react';
 import { EditStyle, TimelineSegment } from '../types';
 import { STYLE_DEFINITIONS } from '../constants';
@@ -10,14 +10,40 @@ const ProjectBuilder: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [segments, setSegments] = useState<TimelineSegment[]>([]);
+  const timerRef = useRef<number | null>(null);
+
+  // Upload state
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // Config State
   const [silenceThreshold, setSilenceThreshold] = useState(-40);
   const [minSilenceDuration, setMinSilenceDuration] = useState(0.5);
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+    };
+  }, []);
+
   const handleUpload = () => {
-    // Simulate upload
-    setStep(2);
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    if (timerRef.current) window.clearInterval(timerRef.current);
+
+    timerRef.current = window.setInterval(() => {
+      setUploadProgress(prev => {
+        const nextProgress = prev + (Math.random() * 5 + 2); // Random increment
+        if (nextProgress >= 100) {
+          if (timerRef.current) window.clearInterval(timerRef.current);
+          setIsUploading(false);
+          setStep(2);
+          return 100;
+        }
+        return nextProgress;
+      });
+    }, 150);
   };
 
   const generateMockSegments = (style: EditStyle): TimelineSegment[] => {
@@ -86,11 +112,13 @@ const ProjectBuilder: React.FC = () => {
     setIsProcessing(true);
     setProgress(0);
     
-    // Simulation loop
-    const interval = setInterval(() => {
+    // Clear any existing timer
+    if (timerRef.current) window.clearInterval(timerRef.current);
+
+    timerRef.current = window.setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
-          clearInterval(interval);
+          if (timerRef.current) window.clearInterval(timerRef.current);
           setIsProcessing(false);
           setSegments(generateMockSegments(selectedStyle));
           setStep(3);
@@ -128,18 +156,39 @@ const ProjectBuilder: React.FC = () => {
                <Upload size={48} />
              </div>
              <h2 className="text-2xl font-bold text-white mb-2">Upload Raw Footage</h2>
-             <p className="text-slate-400 mb-8 max-w-md">
-               Drag and drop your MP4 files here. We recommend 1080p footage for optimal processing speed.
-             </p>
-             <button 
-               onClick={handleUpload}
-               className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition-colors flex items-center gap-2"
-             >
-               Select Files <FileAudio size={18} />
-             </button>
-             <div className="mt-8 text-xs text-slate-500">
-               Supported formats: MP4, MOV, MKV (Max 2GB)
-             </div>
+             
+             {!isUploading ? (
+               <>
+                 <p className="text-slate-400 mb-8 max-w-md">
+                   Drag and drop your MP4 files here. We recommend 1080p footage for optimal processing speed.
+                 </p>
+                 <button 
+                   onClick={handleUpload}
+                   className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition-colors flex items-center gap-2"
+                 >
+                   Select Files <FileAudio size={18} />
+                 </button>
+                 <div className="mt-8 text-xs text-slate-500">
+                   Supported formats: MP4, MOV, MKV (Max 2GB)
+                 </div>
+               </>
+             ) : (
+               <div className="w-full max-w-md mt-6">
+                 <div className="flex justify-between text-sm font-medium text-slate-300 mb-2">
+                    <span>Uploading...</span>
+                    <span>{Math.min(100, Math.round(uploadProgress))}%</span>
+                 </div>
+                 <div className="h-4 bg-slate-700 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-blue-500 transition-all duration-200 ease-out"
+                      style={{ width: `${Math.min(100, uploadProgress)}%` }}
+                    ></div>
+                 </div>
+                 <p className="text-slate-500 text-sm mt-4 animate-pulse">
+                   Transferring files securely...
+                 </p>
+               </div>
+             )}
           </div>
         )}
 

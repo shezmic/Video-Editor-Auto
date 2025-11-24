@@ -2,16 +2,17 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { AnalysisResult } from '../types';
 
 // Initialize the Gemini AI client
-// Note: In a real production app, ensure this is handled securely.
-// The prompt instructions specify utilizing process.env.API_KEY
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+// The API key must be obtained exclusively from the environment variable process.env.API_KEY.
+// We assume this variable is pre-configured and valid.
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+const cleanJsonString = (str: string): string => {
+  // Remove markdown code blocks if present (e.g. ```json ... ```)
+  let cleaned = str.replace(/```json/g, '').replace(/```/g, '');
+  return cleaned.trim();
+};
 
 export const analyzeTranscriptWithGemini = async (transcript: string): Promise<AnalysisResult> => {
-  if (!process.env.API_KEY) {
-    console.warn("API Key is missing. Returning mock data.");
-    return mockGeminiResponse();
-  }
-
   try {
     const model = 'gemini-2.5-flash';
     const prompt = `
@@ -70,12 +71,14 @@ export const analyzeTranscriptWithGemini = async (transcript: string): Promise<A
     });
 
     if (response.text) {
-      return JSON.parse(response.text) as AnalysisResult;
+      const cleaned = cleanJsonString(response.text);
+      return JSON.parse(cleaned) as AnalysisResult;
     }
     throw new Error("Empty response from Gemini");
 
   } catch (error) {
     console.error("Gemini Analysis Failed:", error);
+    // Return mock data for resilience in demo environment if API fails
     return mockGeminiResponse();
   }
 };
